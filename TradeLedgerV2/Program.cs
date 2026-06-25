@@ -17,57 +17,87 @@ namespace TradeLedgerV2
             };
 
             var pending = trades
-                .OrderByDescending(t => t.Status == "Pending")
-                .Select(t => t.TradeId)
+                .Where(t => t.Status == "Pending")
+                .OrderByDescending(t => t.Amount)
+                //.OrderByDescending(t => t.Status == "Pending")
+                //.Select(t => t.TradeId)
                 .ToList();
 
-            Console.WriteLine(pending);
+            foreach (var trade in pending)
+            {
+                Console.WriteLine($"{trade.TradeId} : {trade.Fund} - £{trade.Amount}");
+            }
 
             var settledTotal = trades
                 .Where(t => t.Status == "Settled")
                 .Sum(t => t.Amount);
+            Console.WriteLine($"Total Settled: £{settledTotal}");
 
             var settledAverage = trades
-                .Average(t => Math.Round(t.Amount, 2));
+                .Average(t => t.Amount);
+            Console.WriteLine($"AVerage: £{Math.Round(settledAverage, 2)}");
 
             var groupedTrades = trades
                 .GroupBy(t => t.Fund);
 
             foreach (var group in groupedTrades)
             {
-                Console.WriteLine($"{trades.Select(t => t.Fund)}: {trades.Count()} total £{trades.Select(t => t.Amount)}");
+                Console.WriteLine($"{group.Key}: {group.Count()} total £{group.Sum(t => t.Amount)}");
             }
 
             Trade? firstLookup = trades
                 .FirstOrDefault(t => t.TradeId == "TR999");
-            Console.WriteLine(firstLookup);
+            if (firstLookup == null)
+            {
+                Console.WriteLine("TR999 not found.");
+            }
+            else
+            {
+                Console.WriteLine($"{firstLookup.TradeId}: {firstLookup.Fund}");
+            }
 
-            var anyPending = trades
-                .Where(t => t.Amount > 40000)
-                .Any(t => t.Status == "Pending");
+            Trade? tr003 = trades
+                .FirstOrDefault(t => t.TradeId == "TR003");
+            if (tr003 == null)
+            {
+                Console.WriteLine("TR003 not found.");
+            }
+            else
+            {
+                Console.WriteLine($"Found: {tr003.TradeId}: {tr003.Fund} - £{tr003.Amount}");
+            }
+
+                var anyPending = trades
+                    .Any(t => t.Amount > 40000 && t.Status == "Pending");
+            Console.WriteLine(anyPending ? "There are pending trades" : "No pending trades");
+
 
             var allPositive = trades
                 .All(t => t.Amount > 0);
+            Console.WriteLine($"All positive: {allPositive}");
+
 
             var apexFunds = trades
                 .Where(t => t.Fund == "Apex");
 
             trades.Add(new Trade { TradeId = "TR007", Fund = "Apex", Amount = 5000000, Status = "Settled" });
 
+            Console.WriteLine("Apex trades (query was built BEFORE TR007 was added");
             foreach (var trade in apexFunds)
             {
-                Console.WriteLine($"{trades.Select(t => t.TradeId == "TR007")} included");
+                Console.WriteLine($"{trade.TradeId}: {trade.Fund} - £{trade.Amount}");
             }
+            Console.WriteLine("TR007 appears above even though it was added after the query was written - that's deferred execution");
         }
     }
 }
-    
 
-    public class Trade
+
+public class Trade
 {
     public string TradeId { get; set; }
     public string Fund { get; set; }
     public decimal Amount { get; set; }
     public string Status { get; set; }
 }
-}
+
